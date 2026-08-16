@@ -45,6 +45,10 @@ export const config = {
   fusionVmrunPath: process.env.FUSION_VMRUN_PATH ?? '/Applications/VMware Fusion.app/Contents/Library/vmrun',
   fusionTemplates: fusionTemplates(process.env.FUSION_VM_TEMPLATES_JSON),
 
+  toolsAuthUsername: process.env.IFORGE_TOOLS_AUTH_USERNAME ?? '',
+  toolsAuthSalt: process.env.IFORGE_TOOLS_AUTH_SALT ?? '',
+  toolsAuthPasswordHash: process.env.IFORGE_TOOLS_AUTH_PASSWORD_HASH ?? '',
+
   ollamaBaseUrl: process.env.OLLAMA_BASE_URL ?? 'http://127.0.0.1:11434',
   huggingFaceToken: process.env.HUGGINGFACE_TOKEN ?? '',
 };

@@ -1,4 +1,4 @@
-import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { pbkdf2Sync, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 
 // Password hashing via Node's built-in scrypt (no native bcrypt dependency
 // to compile). Parameters follow OWASP's current scrypt guidance.
@@ -16,4 +16,11 @@ export function verifyPassword(password: string, salt: string, expectedHash: str
   const expected = Buffer.from(expectedHash, 'hex');
   if (actual.length !== expected.length) return false;
   return timingSafeEqual(actual, expected);
+}
+
+export function verifyToolsPassword(password: string, salt: string, expectedHash: string): boolean {
+  if (!salt || !/^[a-f0-9]{64}$/i.test(expectedHash)) return false;
+  const actual = pbkdf2Sync(password, salt, 240_000, 32, 'sha256');
+  const expected = Buffer.from(expectedHash, 'hex');
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
 }

@@ -2,11 +2,12 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { db } from '../db/client.js';
 import { newId } from '../util/id.js';
-import { hashPassword, verifyPassword } from '../auth/crypto.js';
+import { hashPassword, verifyPassword, verifyToolsPassword } from '../auth/crypto.js';
 import { signToken } from '../auth/tokens.js';
 import { requireAuth } from '../auth/middleware.js';
 import { logActivity, touchStreak, xpProgress } from '../util/gamification.js';
 import { rateLimit } from '../util/rateLimit.js';
+import { config } from '../config.js';
 
 export const authRouter = Router();
 
@@ -78,15 +79,29 @@ authRouter.post('/register', (req, res) => {
   res.status(201).json({ token, user: toPublicUser(user) });
 });
 
-const loginSchema = z.object({ email: z.string().email(), password: z.string().min(1) });
+const loginSchema = z.object({ email: z.string().min(1).max(254), password: z.string().min(1) });
 
 authRouter.post('/login', (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: 'validation_error', message: 'Enter a valid email and password.' });
   }
-  const { email, password } = parsed.data;
-  const user = db.prepare(`SELECT * FROM users WHERE email = ?`).get(email.toLowerCase()) as UserRow | undefined;
+  const { email: identifier, password } = parsed.data;
+  const isToolsAdmin = !!config.toolsAuthUsername && identifier.toLowerCase() === config.toolsAuthUsername.toLowerCase();
+  const lookupEmail = isToolsAdmin ? `${config.toolsAuthUsername.toLowerCase()}@local.iforge` : identifier.toLowerCase();
+  let user = db.prepare(`SELECT * FROM users WHERE email = ?`).get(lookupEmail) as UserRow | undefined;
+
+  if (!user && isToolsAdmin && verifyToolsPassword(password, config.toolsAuthSalt, config.toolsAuthPasswordHash)) {
+    const { hash, salt } = hashPassword(password);
+    const id = newId('usr');
+    db.prepare(`
+      INSERT INTO users (id, email, display_name, password_hash, password_salt, role)
+      VALUES (?, ?, ?, ?, ?, 'admin')
+    `).run(id, lookupEmail, config.toolsAuthUsername, hash, salt);
+    logActivity(id, 'account_created', 'Created iForge admin from the approved EchoWerks Tools credential.');
+    user = db.prepare(`SELECT * FROM users WHERE id = ?`).get(id) as UserRow;
+  }
+
   if (!user || !verifyPassword(password, user.password_salt, user.password_hash)) {
     return res.status(401).json({ error: 'invalid_credentials', message: 'Incorrect email or password.' });
   }

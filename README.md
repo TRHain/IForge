@@ -28,6 +28,8 @@ npm run db:seed          # loads learning paths, lessons, achievements, scenario
 npm run dev               # runs server (:4100) and client (:5173) together
 ```
 
+To reuse an existing EchoWerks Tools login for the first iForge administrator, set `IFORGE_TOOLS_AUTH_USERNAME`, `IFORGE_TOOLS_AUTH_SALT`, and `IFORGE_TOOLS_AUTH_PASSWORD_HASH`. iForge verifies the existing PBKDF2-SHA256 credential once, then stores its own scrypt hash; the plaintext password is never copied into configuration.
+
 Requirements:
 - Node.js 20+
 - Docker installed and running, for real sandboxes (Container Lab, Red Team Lab, MLOps scenarios). Without it, `DOCKER_ENABLED=1` still works — the sandbox manager automatically falls back to a clearly-labeled simulated engine if the `docker` CLI can't reach a daemon.
